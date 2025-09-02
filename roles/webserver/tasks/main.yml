@@ -1,0 +1,84 @@
+---
+# tasks file for roles/webserver
+
+#- name: Remove old Node.js if exists
+# ansible.builtin.apt:
+#   pkg:
+#     - nodejs
+#     - npm
+#     - libnode-dev
+#     - libnode72
+#   state: absent
+
+- name: Download Node.js setup script
+  ansible.builtin.get_url:
+   url: "{{ nodejs_package_url }}"
+   dest: /tmp/nodesource_setup.sh
+   mode: '0755'
+
+
+- name: Run Node.js setup script
+  ansible.builtin.command:
+    cmd: bash /tmp/nodesource_setup.sh
+  args:
+    creates: /etc/apt/sources.list.d/nodesource.list
+
+
+- name: Install NodeJS and NPM
+  ansible.builtin.apt:
+    pkg:
+      - nodejs
+    state: latest
+    update_cache: yes
+
+
+- name: Create the APP Dir
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: "{{ users.0.name }}"
+    group: "{{ users.0.group }}"
+    mode: '0755'
+
+- name: Install the required packages for the React and NodeJS app
+  ansible.builtin.npm:
+    name: "{{ item }}"
+    global: yes
+  loop: "{{ npm_packages }}"
+- name: Initiate React App
+  ansible.builtin.command:
+    cmd: "npx create-react-app {{ app_name }}"
+    chdir: "{{ app_dir }}"
+  args:
+    creates: "{{ app_dir }}/{{ app_name }}"
+
+- name: Configure the React App to listen on Host 0.0.0.0
+  ansible.builtin.lineinfile:
+    path: "{{ app_dir }}/{{ app_name }}/.env"
+    line: "HOST=0.0.0.0"
+    create: yes
+
+
+- name: Deploy the App.css file
+  ansible.builtin.copy:
+    src: App.css
+    dest: "{{ app_dir }}/{{ app_name }}/src/App.css"
+    mode: '0644'
+  when: deploy_custom_page
+
+- name: Uploading the Jinja file
+  ansible.builtin.template:
+    src: App.js.j2
+    dest: "{{ app_dir }}/{{ app_name }}/src/App.js"
+    mode: '0644'
+    variable_start_string: "{[%"
+    variable_end_string: "%]}"
+  when: deploy_custom_page
+
+- name: Start the development Server
+  ansible.builtin.command:
+    cmd: pm2 start npm -- start --watch
+    chdir: "{{ app_dir }}/{{ app_name }}"
+
+
+

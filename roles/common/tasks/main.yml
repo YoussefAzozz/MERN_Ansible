@@ -1,0 +1,38 @@
+---
+# tasks file for roles/common
+- name: Update All System Packages
+  ansible.builtin.apt:
+    name: "*"
+    state: present
+    update_cache: yes
+- name: Install all required packages
+  ansible.builtin.apt:
+    pkg: "{{ common_packages }}"
+    state: present
+    
+- name: Generate SSH-Key Pair for mern user
+  community.crypto.openssh_keypair:
+    path: "{{ item.key }}"
+  loop: "{{ users }}"
+  delegate_to: localhost
+  become: false
+
+- name: Add group mern
+  ansible.builtin.group:
+    name: "{{ item.group }}"
+    state: "{{ item.state }}"
+  loop: "{{ users }}"
+
+- name: Add mern user
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    group: "{{ item.group }}"
+    comment: "{{ item.name }}"
+    state: "{{ item.state }}"
+  loop: "{{ users }}"
+
+- name: Send public Key to remote machines
+  ansible.posix.authorized_key:
+    user: "{{ item.name }}"
+    key: "{{ lookup('file',item.key + '.pub') }}"
+  loop: "{{ users }}"  

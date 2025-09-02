@@ -1,0 +1,12 @@
+[all:vars]
+ansible_connect=ssh
+ansible_user=ansible
+ansible_private_key_file=/home/ansible/.ssh/id_rsa
+ansible_python_interpreter=/usr/bin/python3.10
+
+[webservers]
+webserver01  ansible_host=10.0.2.133
+
+
+[dbservers]
+dbserver  ansible_host=10.0.2.4

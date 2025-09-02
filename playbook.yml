@@ -1,0 +1,16 @@
+- name: Install the common packages
+  become: yes
+  become_method: ansible.builtin.sudo
+  hosts: all
+  gather_facts: yes
+  roles:
+    - common
+
+
+- name: Install the common packages
+  become: yes
+  become_method: ansible.builtin.sudo
+  hosts: webservers
+  gather_facts: no
+  roles:
+    - webserver
