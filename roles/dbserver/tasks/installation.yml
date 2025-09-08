@@ -1,0 +1,42 @@
+- name: Install python3-pip
+  apt:
+    name: python3-pip
+    state: present
+
+- name: make pip install the pacakge globally
+  file:
+    path: /usr/lib/python3.10/EXTERNALLY-MANAGED
+    state: absent
+
+- name: Install PYMONGO
+  pip:
+    name: "{{ item }}"
+    state: latest
+    executable: pip3
+  loop: "{{ python_pkgs }}"
+
+- name: Add MONGODB to the system Repositories
+  deb822_repository:
+    name: mongodb
+    type: deb
+    uris: "https://repo.mongodb.org/apt/ubuntu"
+    components: [multiverse]
+    architectures: [amd64,arm64]
+    suites: "{{ ansible_distribution_release }}/mongodb-org/{{ mongodb_version }}"
+    signed_by: "{{ mongodb_repo_key }}"
+
+- name: Update the repos in the System
+  apt:
+    update_cache: yes
+
+- name: Install the MONGODB
+  apt:
+    name: mongodb-org
+    state: present
+
+- name: Ensure MONGODB is started and enabled
+  service:
+    name: mongod
+    state: started
+    enabled: true
+

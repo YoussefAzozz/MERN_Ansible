@@ -7,10 +7,19 @@
     - common
 
 
-- name: Install the common packages
+- name: Install and Configure the React App
   become: yes
   become_method: ansible.builtin.sudo
   hosts: webservers
   gather_facts: no
   roles:
     - webserver
+
+
+- name: Install and configure MongoDB
+  become: yes
+  become_method: ansible.builtin.sudo
+  hosts: dbservers
+  gather_facts: yes
+  roles:
+    - dbserver
